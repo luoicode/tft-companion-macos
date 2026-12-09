@@ -19,6 +19,11 @@ function newerVersion(latest, current) {
   return false;
 }
 
+function parseLatestVersion(yml) {
+  const m = String(yml).match(/^version:\s*['"]?([\d.]+)['"]?\s*$/m);
+  return m ? m[1] : null;
+}
+
 function zipAssetName(version, arch) {
   return `TFT-Companion-${version}-${arch}-mac.zip`;
 }
@@ -53,16 +58,15 @@ class Updater {
     if (this.status.state === 'ready') return this.status;
     this.set({ state: 'checking', error: null });
     try {
-      const res = await this.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
+      // Release download URLs aren't subject to the GitHub API's 60 requests/hour per-IP limit.
+      const res = await this.fetch(`https://github.com/${REPO}/releases/latest/download/latest-mac.yml`);
       if (!res.ok) throw new Error(`GitHub trả về HTTP ${res.status}`);
-      const rel = await res.json();
-      const latest = String(rel.tag_name || '').replace(/^v/, '');
+      const latest = parseLatestVersion(await res.text());
+      if (!latest) throw new Error('Không đọc được phiên bản mới nhất');
       if (!newerVersion(latest, this.status.current)) return this.set({ state: 'latest', latest }) || this.status;
       if (!this.app.isPackaged) return this.set({ state: 'available', latest }) || this.status;
-      const asset = (rel.assets || []).find((a) => a.name === zipAssetName(latest, process.arch));
-      if (!asset) throw new Error(`Bản ${latest} chưa có file cho máy ${process.arch}`);
+      const asset = { name: zipAssetName(latest, process.arch) };
+      asset.browser_download_url = `https://github.com/${REPO}/releases/download/v${latest}/${asset.name}`;
       fs.accessSync(path.dirname(this.bundlePath()), fs.constants.W_OK);
 
       this.set({ state: 'downloading', latest });
@@ -109,4 +113,4 @@ class Updater {
   }
 }
 
-module.exports = { Updater, newerVersion, zipAssetName };
+module.exports = { Updater, newerVersion, zipAssetName, parseLatestVersion };

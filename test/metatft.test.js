@@ -50,7 +50,8 @@ test('parses MetaTFT matches and rank', () => {
 });
 
 test('compares release versions', () => {
-  const { newerVersion, zipAssetName } = require('../src/main/updater');
+  const { newerVersion, zipAssetName, parseLatestVersion } = require('../src/main/updater');
+  assert.equal(parseLatestVersion("version: 0.2.1\nfiles:\n  - url: x\n"), '0.2.1');
   assert.equal(newerVersion('0.2.1', '0.2.0'), true);
   assert.equal(newerVersion('v0.10.0', '0.9.9'), true);
   assert.equal(newerVersion('0.2.0', '0.2.0'), false);
