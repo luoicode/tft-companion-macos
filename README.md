@@ -45,3 +45,10 @@ npm run dist       # build .dmg files into dist/
 | `src/renderer/` | UI (vanilla JS, ES modules) |
 
 TFT Companion isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.
+
+## Auto-update
+
+The app checks GitHub Releases on launch and every 6 hours, downloads the `-mac.zip` for its architecture and offers to restart (Settings → Cập nhật, or the menu bar icon). Electron's built-in updater requires a signed app, so `src/main/updater.js` swaps the bundle itself with `ditto` after the app quits.
+
+To publish an update: bump `version` in `package.json`, commit, then push a tag `vX.Y.Z`. The `Release` GitHub Actions workflow builds the DMGs and zips and publishes the release. The repository must be public for installed apps to download releases.
+

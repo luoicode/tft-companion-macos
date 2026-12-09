@@ -48,3 +48,12 @@ test('parses MetaTFT matches and rank', () => {
   assert.deepStrictEqual(m.units[0], { id: 'DA_Mel19', star: 2, rarity: null, items: ['DA_IE'] });
   assert.deepStrictEqual(metaRank({ rating_text: 'GOLD II 1 LP' }).RANKED_TFT, { label: 'Xếp hạng', tier: 'GOLD', division: 'II', lp: 1 });
 });
+
+test('compares release versions', () => {
+  const { newerVersion, zipAssetName } = require('../src/main/updater');
+  assert.equal(newerVersion('0.2.1', '0.2.0'), true);
+  assert.equal(newerVersion('v0.10.0', '0.9.9'), true);
+  assert.equal(newerVersion('0.2.0', '0.2.0'), false);
+  assert.equal(newerVersion('0.1.9', '0.2.0'), false);
+  assert.equal(zipAssetName('0.2.1', 'arm64'), 'TFT-Companion-0.2.1-arm64-mac.zip');
+});

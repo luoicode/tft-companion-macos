@@ -1,5 +1,47 @@
 import { h } from '../util.js';
 
+const UPDATE_TEXT = {
+  idle: () => '',
+  checking: () => 'Đang kiểm tra…',
+  latest: () => 'Đang dùng bản mới nhất.',
+  available: (s) => `Có bản ${s.latest} (chỉ tự cài được trong app đã build).`,
+  downloading: (s) => `Đang tải bản ${s.latest}…`,
+  ready: (s) => `Bản ${s.latest} đã tải xong.`,
+  error: (s) => `Lỗi cập nhật: ${s.error}`,
+};
+
+let showUpdate = null;
+let updateListener = false;
+
+function updateCard(ctx) {
+  const status = h('span', { class: 'muted small' });
+  const button = h('button', {}, 'Kiểm tra cập nhật');
+  const title = h('span', {}, 'Phiên bản');
+  const show = (s) => {
+    title.textContent = `Phiên bản ${s.current}`;
+    status.textContent = (UPDATE_TEXT[s.state] || UPDATE_TEXT.idle)(s);
+    button.textContent = s.state === 'ready' ? 'Khởi động lại để cập nhật' : 'Kiểm tra cập nhật';
+    button.disabled = s.state === 'checking' || s.state === 'downloading';
+  };
+  button.onclick = async () => {
+    const s = await ctx.api.getUpdateStatus();
+    if (s.state === 'ready') ctx.api.installUpdate();
+    else show(await ctx.api.checkUpdate());
+  };
+  ctx.api.getUpdateStatus().then(show);
+  if (!updateListener) {
+    updateListener = true;
+    ctx.api.onUpdateStatus((s) => showUpdate && showUpdate(s));
+  }
+  showUpdate = show;
+  return h('section', { class: 'card' },
+    h('h3', {}, 'Cập nhật'),
+    h('div', { class: 'field' }, title, button),
+    status,
+    h('p', { class: 'muted small' }, 'App tự kiểm tra bản mới khi mở và mỗi 6 giờ, tải về sẵn rồi hỏi bạn khởi động lại (cũng có trong menu TFT trên thanh menu).'),
+  );
+}
+
 export function renderSettings(ctx) {
   const s = ctx.settings;
   const set = (patch) => ctx.api.setSettings(patch);
@@ -26,6 +68,7 @@ export function renderSettings(ctx) {
         h('button', { onclick: () => set({ overlayShortcut: shortcut.value.trim() }) }, 'Lưu')),
       h('p', { class: 'muted small' }, 'Ví dụ: CommandOrControl+Shift+Y, Alt+Shift+T. Cửa sổ nổi hiện được cả khi game đang toàn màn hình.'),
     ),
+    updateCard(ctx),
     h('section', { class: 'card' },
       h('h3', {}, 'Giới thiệu'),
       h('p', { class: 'small' }, 'TFT Companion chỉ đọc dữ liệu từ Riot Client/League Client trên máy và không can thiệp vào game. Với app TFT riêng, lịch sử đấu được tải từ MetaTFT theo Riot ID của bạn. Dữ liệu tra cứu lấy từ Community Dragon và MetaTFT (cho mùa mới).'),

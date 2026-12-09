@@ -7,6 +7,7 @@ const { DataStore } = require('./data');
 const { LeagueClient, RiotClient, LiveClient } = require('./lcu');
 const { GameService } = require('./game');
 const { createMock } = require('./mock');
+const { Updater } = require('./updater');
 
 const MOCK = process.env.TFT_COMPANION_MOCK === '1';
 const RENDERER = path.join(__dirname, '..', 'renderer', 'index.html');
@@ -28,6 +29,7 @@ let tray = null;
 let game = null;
 let dataStore = null;
 let dataPromise = null;
+let updater = null;
 
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 
@@ -145,6 +147,9 @@ function refreshTrayMenu() {
       click: toggleOverlay,
     },
     { type: 'separator' },
+    updater && updater.status.state === 'ready'
+      ? { label: `Cài bản ${updater.status.latest} và khởi động lại`, click: () => updater.install() }
+      : { label: 'Kiểm tra cập nhật', click: () => updater && updater.check() },
     { label: 'Thoát', role: 'quit' },
   ]);
   // The overlay sits above menus at 'screen-saver' level, so drop it while the tray menu is open.
@@ -183,6 +188,9 @@ function registerIpc() {
     if (w === overlayWindow) setOverlayVisible(false);
     else if (w) w.hide();
   });
+  ipcMain.handle('update:status', () => updater.status);
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:install', () => updater.install());
   ipcMain.handle('shell:open', (_, url) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
   });
@@ -216,12 +224,23 @@ app.whenReady().then(async () => {
   loadSettings();
   dataStore = new DataStore(app.getPath('userData'));
   if (MOCK) await loadData().catch(() => null);
+  updater = new Updater({
+    app,
+    onStatus: (s) => {
+      broadcast('update:status', s);
+      refreshTrayMenu();
+    },
+  });
   registerIpc();
   createTray();
   createMainWindow();
   createOverlayWindow();
   registerShortcut();
   startGameService();
+  if (app.isPackaged) {
+    updater.check();
+    setInterval(() => updater.check(), 6 * 60 * 60 * 1000);
+  }
   app.on('activate', showMain);
 });
 
