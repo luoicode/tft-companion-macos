@@ -60,6 +60,8 @@ function requestJson({ port, path, auth, timeout = 4000 }) {
         let body = '';
         res.setEncoding('utf8');
         res.on('data', (c) => (body += c));
+        res.on('error', reject);
+        res.on('aborted', () => reject(new Error(`Aborted ${path}`)));
         res.on('end', () => {
           if (res.statusCode >= 400) {
             const err = new Error(`HTTP ${res.statusCode} ${path}`);
