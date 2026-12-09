@@ -58,3 +58,58 @@ test('compares release versions', () => {
   assert.equal(newerVersion('0.1.9', '0.2.0'), false);
   assert.equal(zipAssetName('0.2.1', 'arm64'), 'TFT-Companion-0.2.1-arm64-mac.zip');
 });
+
+test('builds meta comp rows from MetaTFT comps data and stats', () => {
+  const { buildComps, compOptions, tierOf, rankParam } = require('../src/main/meta');
+  const data = {
+    results: {
+      data: {
+        cluster_id: 430,
+        tft_set: 'TFTSet19',
+        cluster_details: {
+          430000: {
+            Cluster: 430000,
+            name: [{ name: 'DA_Virtuosos19', type: 'trait' }, { name: 'DA_Thresh19', type: 'unit' }],
+            units_string: 'DA_Jhin19, DA_Thresh19',
+            stars: ['DA_Jhin19'],
+            levelling: 'Fast 8',
+            difficulty: -0.086,
+            builds: [
+              { unit: 'DA_Thresh19', buildName: ['A', 'B', 'C'], score: 0.4, avg: 4, count: 10 },
+              { unit: 'DA_Thresh19', buildName: ['D'], score: 0.1, avg: 4.5, count: 99 },
+            ],
+          },
+          430001: { Cluster: 430001, name: [], units_string: 'DA_Ahri19', levelling: 'Fast 9', difficulty: 0 },
+          430002: { Cluster: 430002, name: [], units_string: 'DA_Zed19', levelling: 'lvl 6', difficulty: 0 },
+        },
+      },
+    },
+  };
+  const stats = {
+    updated: 1,
+    results: [
+      { cluster: '', places: [800] },
+      { cluster: '430000', places: [30, 20, 10, 10, 10, 10, 5, 5, 100] },
+      { cluster: '430001', places: [5, 5, 10, 10, 10, 20, 20, 20, 100] },
+      { cluster: '430002', places: [1, 0, 0, 0, 0, 0, 0, 0, 1] },
+    ],
+  };
+  const res = buildComps(data, stats);
+  assert.equal(res.set, 'TFTSet19');
+  assert.deepEqual(res.comps.map((c) => c.id), ['430000', '430001']);
+  const [a, b] = res.comps;
+  assert.equal(a.avg, 3.25);
+  assert.equal(a.tier, 'S');
+  assert.equal(a.pick, 1);
+  assert.equal(a.top4, 0.7);
+  assert.equal(a.win, 0.3);
+  assert.equal(a.difficulty, 'easy');
+  assert.deepEqual(a.units, ['DA_Jhin19', 'DA_Thresh19']);
+  assert.deepEqual(a.builds.DA_Thresh19.items, ['A', 'B', 'C']);
+  assert.equal(b.difficulty, 'hard');
+  assert.equal(b.tier, 'D');
+  assert.equal(tierOf(4.3), 'A');
+  assert.equal(rankParam('MASTER'), 'MASTER,GRANDMASTER,CHALLENGER');
+  const opts = { results: { options: { 430000: { 8: [{ units_list: 'X&Y', score: 1, count: 3 }, { units_list: 'Z', score: 5, count: 1 }], 7: [] } } } };
+  assert.deepEqual(compOptions(opts, '430000'), [{ level: 8, units: ['Z'], count: 1 }]);
+});

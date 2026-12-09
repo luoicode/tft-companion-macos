@@ -2,6 +2,7 @@ import { h, setupTooltip, resetTips } from './util.js';
 import { renderLive } from './views/live.js';
 import { renderBuilder } from './views/builder.js';
 import { renderChampions, renderTraits, renderItems, renderAugments } from './views/lookup.js';
+import { renderMeta } from './views/meta.js';
 import { renderHistory } from './views/history.js';
 import { renderSettings } from './views/settings.js';
 
@@ -11,7 +12,8 @@ document.body.classList.add(`mode-${mode}`);
 
 const TABS = [
   { id: 'live', label: 'Trận đấu', render: renderLive, noData: true },
-  { id: 'builder', label: 'Đội hình', render: renderBuilder },
+  { id: 'meta', label: 'Đội hình', render: renderMeta },
+  { id: 'builder', label: 'Xếp đội', render: renderBuilder },
   { id: 'champions', label: 'Tướng', render: renderChampions },
   { id: 'traits', label: 'Tộc/Hệ', render: renderTraits },
   { id: 'items', label: 'Trang bị', render: renderItems },

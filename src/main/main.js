@@ -8,6 +8,7 @@ const { LeagueClient, RiotClient, LiveClient } = require('./lcu');
 const { GameService } = require('./game');
 const { createMock } = require('./mock');
 const { Updater } = require('./updater');
+const { MetaComps } = require('./meta');
 
 const MOCK = process.env.TFT_COMPANION_MOCK === '1';
 const RENDERER = path.join(__dirname, '..', 'renderer', 'index.html');
@@ -30,6 +31,7 @@ let game = null;
 let dataStore = null;
 let dataPromise = null;
 let updater = null;
+const metaComps = new MetaComps();
 
 const settingsPath = () => path.join(app.getPath('userData'), 'settings.json');
 
@@ -77,6 +79,7 @@ function createMainWindow() {
 
 function showMain() {
   if (!mainWindow) createMainWindow();
+  if (overlayWindow && overlayWindow.isVisible()) setOverlayVisible(false);
   mainWindow.show();
   mainWindow.focus();
 }
@@ -121,7 +124,9 @@ function setOverlayVisible(visible) {
 }
 
 function toggleOverlay() {
-  setOverlayVisible(!(overlayWindow && overlayWindow.isVisible()));
+  const show = !(overlayWindow && overlayWindow.isVisible());
+  if (show && mainWindow && mainWindow.isVisible()) mainWindow.hide();
+  setOverlayVisible(show);
 }
 
 function registerShortcut() {
@@ -188,6 +193,8 @@ function registerIpc() {
     if (w === overlayWindow) setOverlayVisible(false);
     else if (w) w.hide();
   });
+  ipcMain.handle('meta:comps', (_, opts = {}) => metaComps.comps(opts));
+  ipcMain.handle('meta:comp', (_, id) => metaComps.comp(String(id)));
   ipcMain.handle('update:status', () => updater.status);
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());

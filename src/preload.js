@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('tft', {
   getData: (opts) => ipcRenderer.invoke('data:get', opts),
   getState: () => ipcRenderer.invoke('game:state'),
   getHistory: (count) => ipcRenderer.invoke('game:history', count),
+  getMetaComps: (opts) => ipcRenderer.invoke('meta:comps', opts),
+  getMetaComp: (id) => ipcRenderer.invoke('meta:comp', id),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   toggleOverlay: () => ipcRenderer.invoke('window:toggleOverlay'),
