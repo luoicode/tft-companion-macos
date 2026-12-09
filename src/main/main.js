@@ -135,20 +135,22 @@ function refreshTrayMenu() {
   if (!tray) return;
   const s = game ? game.state : {};
   const status = !s.connected ? 'League Client: chưa kết nối' : s.inGame ? 'Đang trong trận TFT' : `Client: ${s.phase}`;
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: status, enabled: false },
-      { type: 'separator' },
-      { label: 'Mở TFT Companion', click: showMain },
-      {
-        label: overlayWindow && overlayWindow.isVisible() ? 'Ẩn cửa sổ nổi' : 'Hiện cửa sổ nổi',
-        accelerator: settings.overlayShortcut,
-        click: toggleOverlay,
-      },
-      { type: 'separator' },
-      { label: 'Thoát', role: 'quit' },
-    ]),
-  );
+  const menu = Menu.buildFromTemplate([
+    { label: status, enabled: false },
+    { type: 'separator' },
+    { label: 'Mở TFT Companion', click: showMain },
+    {
+      label: overlayWindow && overlayWindow.isVisible() ? 'Ẩn cửa sổ nổi' : 'Hiện cửa sổ nổi',
+      accelerator: settings.overlayShortcut,
+      click: toggleOverlay,
+    },
+    { type: 'separator' },
+    { label: 'Thoát', role: 'quit' },
+  ]);
+  // The overlay sits above menus at 'screen-saver' level, so drop it while the tray menu is open.
+  menu.on('menu-will-show', () => overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.setAlwaysOnTop(true, 'floating'));
+  menu.on('menu-will-close', () => overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.setAlwaysOnTop(true, 'screen-saver'));
+  tray.setContextMenu(menu);
 }
 
 function createTray() {
