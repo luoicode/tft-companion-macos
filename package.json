@@ -1,0 +1,38 @@
+{
+  "name": "tft-companion-macos",
+  "version": "0.1.0",
+  "description": "TFT companion overlay app for macOS: lookup, live game detection, match history & rank via the League Client",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "mock": "TFT_COMPANION_MOCK=1 electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --mac dmg --arm64 --x64"
+  },
+  "author": "luoicode",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "TFT Companion",
+  "build": {
+    "appId": "com.luoicode.tftcompanion",
+    "productName": "TFT Companion",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        "dmg"
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "TFT-Companion-${version}-${arch}.dmg"
+    }
+  }
+}
