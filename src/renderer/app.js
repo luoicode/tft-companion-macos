@@ -92,13 +92,11 @@ function render() {
   const view = $('view');
   const tab = TABS.find((t) => t.id === ctx.tab) || TABS[0];
   document.querySelector('.searchbar').classList.toggle('hidden', !!tab.noSearch);
+  const dataErrorBox = () =>
+    h('div', { class: 'empty error' }, `Không tải được dữ liệu từ Community Dragon: ${ctx.dataError.message}`, h('br'),
+      h('button', { onclick: () => loadData(true) }, 'Thử lại'));
   if (!ctx.data && !tab.noData) {
-    if (ctx.dataError) {
-      view.replaceChildren(
-        h('div', { class: 'empty error' }, `Không tải được dữ liệu từ Community Dragon: ${ctx.dataError.message}`, h('br'),
-          h('button', { onclick: () => loadData(true) }, 'Thử lại')),
-      );
-    }
+    if (ctx.dataError) view.replaceChildren(dataErrorBox());
     return;
   }
   resetTips();
@@ -111,6 +109,7 @@ function render() {
     console.error(err);
     view.replaceChildren(h('div', { class: 'empty error' }, `Lỗi hiển thị: ${err.message}`));
   }
+  if (ctx.dataError && !tab.noData) view.prepend(dataErrorBox());
   if (sameTab) view.scrollTop = scroll;
 }
 
