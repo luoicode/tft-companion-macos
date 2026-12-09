@@ -130,11 +130,12 @@ test('normalizes MetaTFT pro guides, early comps and collab groups', () => {
       content: {
         default_variation_name: 'Lvl 8',
         notes: 'n',
+        augments: ['DA_Aug1', { apiName: 'DA_Aug2' }],
         titleImages: [{ apiName: 'TFT_Custom_Econ_Fast8' }, { apiName: 'TFT_Custom_Difficulty_Easy' }],
         unit_positions: { 27: { apiName: 'DA_19_Ahri', items: [{ apiName: 'DA_JeweledGauntlet' }], tier: 2 }, 40: { apiName: 'Bad' } },
         variations: [
           { type: 'tierlist', title: 'Augments', tiers: [{ label: 'S', content: [{ type: 'augment', apiName: 'DA_X' }] }, { label: 'B', content: [] }] },
-          { type: 'comp', title: 'Lvl 9', unit_positions: { 0: { apiName: 'DA_KSante19' } } },
+          { type: 'comp', title: 'Lvl 9', augments: ['DA_Aug3'], unit_positions: { 0: { apiName: 'DA_KSante19' } } },
         ],
       },
     }],
@@ -142,7 +143,8 @@ test('normalizes MetaTFT pro guides, early comps and collab groups', () => {
   assert.equal(pro.comps.length, 1);
   const g = pro.comps[0];
   assert.deepEqual([g.tier, g.title, g.econ, g.difficulty], ['S', 'AHRI > Lvl 8 push', 'Fast8', 'Easy']);
-  assert.deepEqual(g.variations[0], { title: 'Lvl 8', board: [{ pos: 27, apiName: 'DA_19_Ahri', items: ['DA_JeweledGauntlet'], star: 2 }], notes: 'n' });
+  assert.deepEqual(g.variations[0], { title: 'Lvl 8', board: [{ pos: 27, apiName: 'DA_19_Ahri', items: ['DA_JeweledGauntlet'], star: 2 }], augments: ['DA_Aug1', 'DA_Aug2'], notes: 'n' });
+  assert.deepEqual(g.variations[2].augments, ['DA_Aug3']);
   assert.deepEqual(g.variations[1], { title: 'Augments', augmentTiers: [{ label: 'S', augments: ['DA_X'] }] });
   assert.equal(g.variations[2].board[0].pos, 0);
 

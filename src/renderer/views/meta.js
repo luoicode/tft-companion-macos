@@ -132,6 +132,13 @@ function guideView(ctx, guide, r) {
           h('div', { class: 'guide-traits' }, traitIcons(v.board.map((u) => u.apiName), r)),
           boardView(v.board, r))
       : augTierView(v.augmentTiers || [], r),
+    v.augments && v.augments.length
+      ? h('div', { class: 'row wrap' }, h('span', { class: 'muted small' }, 'Lõi:'),
+          v.augments.map((a) => {
+            const it = r.item(a);
+            return h('span', { class: 'maug', tip: `<b>${escapeText(it.name)}</b>` }, img(it.icon, 'aug-img sm'), h('span', { class: 'maug-name' }, it.name));
+          }))
+      : null,
     v.notes ? h('div', { class: 'guide-notes' }, v.notes) : null,
   );
 }

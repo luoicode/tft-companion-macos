@@ -103,6 +103,8 @@ function boardOf(positions) {
     .filter((u) => u.apiName && Number.isInteger(u.pos) && u.pos >= 0 && u.pos < 28);
 }
 
+const augList = (list) => (list || []).map((a) => (typeof a === 'string' ? a : a && a.apiName)).filter(Boolean);
+
 const GUIDE_TAG = /^TFT_Custom_(Econ|Difficulty)_(.+)$/;
 
 function guideOf(ref) {
@@ -112,7 +114,7 @@ function guideOf(ref) {
     const m = GUIDE_TAG.exec((t && t.apiName) || '');
     if (m) tags[m[1].toLowerCase()] = m[2];
   }
-  const variations = [{ title: c.default_variation_name || 'Mặc định', board: boardOf(c.unit_positions), notes: c.notes || '' }];
+  const variations = [{ title: c.default_variation_name || 'Mặc định', board: boardOf(c.unit_positions), augments: augList(c.augments), notes: c.notes || '' }];
   for (const v of c.variations || []) {
     if (v.type === 'tierlist') {
       const tiers = (v.tiers || [])
@@ -120,7 +122,7 @@ function guideOf(ref) {
         .filter((t) => t.augments.length);
       if (tiers.length) variations.push({ title: v.title, augmentTiers: tiers });
     } else {
-      variations.push({ title: v.title, board: boardOf(v.unit_positions), notes: v.notes || '' });
+      variations.push({ title: v.title, board: boardOf(v.unit_positions), augments: augList(v.augments), notes: v.notes || '' });
     }
   }
   return { id: ref.content_id, title: (ref.metadata && ref.metadata.title) || '', econ: tags.econ || null, difficulty: tags.difficulty || null, variations };
