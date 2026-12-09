@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, shell, screen } = require('electron');
 const { DataStore } = require('./data');
-const { LeagueClient, LiveClient } = require('./lcu');
+const { LeagueClient, RiotClient, LiveClient } = require('./lcu');
 const { GameService } = require('./game');
 const { createMock } = require('./mock');
 
@@ -134,7 +134,7 @@ function registerShortcut() {
 function refreshTrayMenu() {
   if (!tray) return;
   const s = game ? game.state : {};
-  const status = !s.connected ? 'League Client: chưa kết nối' : s.inGame ? 'Đang trong trận TFT' : `Client: ${s.phase}`;
+  const status = !s.connected ? 'TFT: chưa kết nối' : s.inGame ? 'Đang trong trận TFT' : s.source === 'riot' ? 'TFT: đã kết nối' : `Client: ${s.phase}`;
   const menu = Menu.buildFromTemplate([
     { label: status, enabled: false },
     { type: 'separator' },
@@ -191,12 +191,14 @@ function registerIpc() {
 function startGameService() {
   let lcu = new LeagueClient();
   let live = new LiveClient();
+  let riot = new RiotClient();
   if (MOCK) {
     const mock = createMock(() => dataStore.data);
     lcu = mock.lcu;
     live = mock.live;
+    riot = null;
   }
-  game = new GameService({ lcu, live });
+  game = new GameService({ lcu, live, riot });
   game.on('state', (s) => {
     broadcast('game:state', s);
     refreshTrayMenu();

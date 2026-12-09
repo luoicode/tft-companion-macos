@@ -34,8 +34,8 @@ export function renderLive(ctx) {
   const s = ctx.state || {};
   if (!s.connected) {
     return h('div', { class: 'empty' },
-      h('h2', {}, 'Chưa thấy League Client'),
-      h('p', {}, 'Mở League of Legends và đăng nhập. App sẽ tự kết nối, nhận diện khi bạn vào trận TFT và hiện thông tin ở đây.'),
+      h('h2', {}, 'Chưa thấy TFT'),
+      h('p', {}, 'Mở app Teamfight Tactics (hoặc League of Legends) và đăng nhập. App sẽ tự kết nối, nhận diện khi bạn vào trận TFT và hiện thông tin ở đây.'),
       h('p', { class: 'muted small' }, 'Trong lúc chờ, bạn vẫn có thể tra cứu tướng, trang bị, lõi và xếp đội hình.'),
     );
   }
@@ -82,7 +82,9 @@ export function renderLive(ctx) {
       ),
     );
   } else if (!s.inGame) {
-    parts.push(h('p', { class: 'muted small center' }, 'Khi vào trận TFT, cửa sổ nổi sẽ tự hiện và danh sách người chơi trong trận cùng rank của họ sẽ xuất hiện ở đây.'));
+    parts.push(h('p', { class: 'muted small center' }, s.source === 'riot'
+      ? 'Khi vào trận TFT, cửa sổ nổi sẽ tự hiện. App TFT riêng không cung cấp danh sách người chơi trong trận, nên mục này chỉ có khi chơi qua League of Legends.'
+      : 'Khi vào trận TFT, cửa sổ nổi sẽ tự hiện và danh sách người chơi trong trận cùng rank của họ sẽ xuất hiện ở đây.'));
   }
   return h('div', { class: 'stack' }, parts);
 }

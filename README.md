@@ -5,10 +5,10 @@ A Teamfight Tactics companion app for macOS, similar to the MetaTFT desktop app 
 - **Overlay window**: floats over the game, even when the game is fullscreen. Toggle it with `Cmd+Shift+Y` or from the `TFT` menu bar icon. It opens automatically when a TFT game starts.
 - **Lookup**: champions (ability, stats), traits and their breakpoints, item recipe table, emblems, artifacts, radiant items, and augments for each set. Data comes from [Community Dragon](https://communitydragon.org) in Vietnamese or English and refreshes every 12 hours.
 - **Team builder**: pick champions to see active traits, then save your comps.
-- **Live game**: detects the League Client, shows your rank (Ranked, Double Up, Hyper Roll), and when you enter a TFT game shows the 8 players and their ranks.
+- **Live game**: detects the standalone Teamfight Tactics app (via the Riot Client) or the League Client, shows your rank, and opens the overlay when a game starts. Through the League Client it also shows the 8 players in your game and their ranks.
 - **Match history**: your recent TFT games (placement, traits, units with stars and items, augments) plus stats (average placement, top 4 %, win %, most played traits and units). "Xếp lại" copies a past board into the builder.
 
-All game data is read from the **League Client running on your Mac** (LCU API and Live Client Data API on `127.0.0.1`). You don't need a Riot API key, nothing is sent to third-party servers, and the app doesn't read or modify game memory.
+Account and game state are read locally from the **Riot Client / League Client on your Mac** (local APIs on `127.0.0.1`). The standalone TFT app keeps no local match history, so in that case history comes from MetaTFT's public profile API using your Riot ID. Lookup data comes from Community Dragon, plus MetaTFT's lookup files for sets Community Dragon doesn't have yet (Set 19). No Riot API key is needed, and the app doesn't read or modify game memory.
 
 ![Builder](docs/builder.png)
 
@@ -38,7 +38,7 @@ npm run dist       # build .dmg files into dist/
 | Path | Role |
 | --- | --- |
 | `src/main/main.js` | Windows (main + overlay panel), tray, global shortcut, IPC |
-| `src/main/lcu.js` | Finds the League Client (process args / lockfile), HTTPS requests to the LCU and the Live Client API |
+| `src/main/lcu.js` | Finds the Riot Client and League Client (process args / lockfile), HTTPS requests to their local APIs and the Live Client API |
 | `src/main/game.js` | Polls game state, lobby ranks, parses match history |
 | `src/main/data.js`, `format.js` | Downloads, compacts and caches Community Dragon data, formats descriptions |
 | `src/main/mock.js` | Mock LCU/Live Client for development |

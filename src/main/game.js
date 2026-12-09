@@ -35,6 +35,62 @@ function simplifyRank(stats) {
   return out;
 }
 
+const METATFT_API = 'https://api.metatft.com/public/profile';
+
+// Riot Client presence: `private` carries "TIER,DIVISION,QUEUE"; `packedData` is base64 JSON with the activity.
+function parsePresence(p) {
+  const out = { rank: {}, progress: null, location: null };
+  try {
+    const priv = JSON.parse(Buffer.from(p.private || '', 'base64').toString('utf8') || '{}');
+    const [tier, division, queue] = String(priv.accountRank || '').split(',');
+    if (tier && RANK_QUEUES[queue]) out.rank[queue] = { label: RANK_QUEUES[queue], tier, division };
+  } catch {
+    /* private presence is optional */
+  }
+  try {
+    const packed = JSON.parse(Buffer.from(p.packedData || '', 'base64').toString('utf8') || '{}');
+    const activity = packed.activity || {};
+    out.progress = (activity.progress && activity.progress.value) || null;
+    out.location = activity.location || null;
+  } catch {
+    /* packedData is optional */
+  }
+  return out;
+}
+
+// Riot ID based history from MetaTFT's public profile API (the standalone TFT app has no local match history).
+function parseMetaMatch(m) {
+  const s = m.summary || {};
+  return {
+    id: m.riot_match_id,
+    time: m.match_timestamp,
+    length: m.game_duration,
+    queueId: m.queue_id,
+    queue: QUEUE_NAMES[m.queue_id] || `Queue ${m.queue_id}`,
+    set: Number(String(m.tft_set || '').replace(/\D/g, '')) || null,
+    placement: m.placement,
+    level: s.level,
+    lastRound: s.last_round,
+    damage: s.total_damage_to_players,
+    augments: s.augments || [],
+    traits: (s.traits || [])
+      .map((t) => {
+        const match = String(t).match(/^(.*)_(\d+)$/);
+        const tier = match ? Number(match[2]) : 1;
+        return { name: match ? match[1] : t, units: null, style: Math.min(4, tier), tier };
+      })
+      .sort((a, b) => b.style - a.style),
+    units: (s.units || []).map((u) => ({ id: u.character_id, star: u.tier, rarity: null, items: u.itemNames || [] })),
+    lobby: [],
+  };
+}
+
+function metaRank(ranked) {
+  const m = ranked && String(ranked.rating_text || '').match(/^([A-Z]+)\s*([IV]*)\s*(\d+)\s*LP/);
+  if (!m) return null;
+  return { RANKED_TFT: { label: RANK_QUEUES.RANKED_TFT, tier: m[1], division: m[2] || undefined, lp: Number(m[3]) } };
+}
+
 function parseMatch(game, puuid) {
   const info = game.json || game.info || game;
   const participants = info.participants || [];
@@ -99,10 +155,12 @@ function summarize(matches) {
 }
 
 class GameService extends EventEmitter {
-  constructor({ lcu, live, pollMs = 3000 }) {
+  constructor({ lcu, live, riot = null, fetchImpl = (...a) => fetch(...a), pollMs = 3000 }) {
     super();
     this.lcu = lcu;
     this.live = live;
+    this.riot = riot;
+    this.fetch = fetchImpl;
     this.pollMs = pollMs;
     this.state = { connected: false, summoner: null, rank: null, phase: 'None', inGame: false, game: null, lobby: [] };
     this.rankCache = new Map();
@@ -142,10 +200,12 @@ class GameService extends EventEmitter {
       phase = await this.lcu.get('/lol-gameflow/v1/gameflow-phase');
     } catch {
       this.lobbyKey = null;
-      return this.update({ connected: false, summoner: null, rank: null, phase: 'None', inGame: false, game: null, lobby: [] });
+      const riotState = await this.riotState();
+      if (riotState) return this.update(riotState);
+      return this.update({ connected: false, source: null, summoner: null, rank: null, phase: 'None', inGame: false, game: null, lobby: [] });
     }
 
-    const patch = { connected: true, phase };
+    const patch = { connected: true, source: 'lcu', phase };
     if (!this.state.summoner || !this.state.connected) {
       patch.summoner = await this.safe('/lol-summoner/v1/current-summoner');
       patch.rank = simplifyRank(await this.safe('/lol-ranked/v1/current-ranked-stats'));
@@ -163,6 +223,70 @@ class GameService extends EventEmitter {
       if (phase === 'EndOfGame' || phase === 'Lobby') patch.rank = simplifyRank(await this.safe('/lol-ranked/v1/current-ranked-stats'));
     }
     this.update(patch);
+  }
+
+  async riotState() {
+    if (!this.riot) return null;
+    let session;
+    let presences;
+    try {
+      session = await this.riot.get('/chat/v1/session');
+      presences = await this.riot.get('/chat/v4/presences');
+    } catch {
+      return null;
+    }
+    const mine = ((presences && presences.presences) || []).find((p) => p.puuid === session.puuid && p.product === 'teamfighttactics');
+    if (!mine) return null;
+    const info = parsePresence(mine);
+    let live = null;
+    try {
+      live = await this.live.get('/liveclientdata/allgamedata');
+    } catch {
+      /* only up during a match */
+    }
+    const inGame = !!live || (!!info.progress && info.progress !== 'NotInGame');
+    const game = inGame
+      ? {
+          queue: 'TFT',
+          gameTime: live && live.gameData && live.gameData.gameTime,
+          level: live && live.activePlayer && live.activePlayer.level,
+          gold: live && live.activePlayer && live.activePlayer.currentGold,
+        }
+      : null;
+    return {
+      connected: true,
+      source: 'riot',
+      summoner: { puuid: session.puuid, gameName: session.game_name, tagLine: session.game_tag, platform: mine.platform || null },
+      rank: Object.keys(info.rank).length ? info.rank : (this.state.source === 'riot' && this.state.rank) || {},
+      phase: inGame ? 'InProgress' : 'None',
+      activity: info.progress,
+      inGame,
+      game,
+      lobby: [],
+    };
+  }
+
+  async metaGet(url) {
+    const res = await this.fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`MetaTFT trả về HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async metaHistory(count) {
+    const s = this.state.summoner;
+    if (!s || !s.platform) throw new Error('Chưa biết máy chủ của tài khoản');
+    const id = `${encodeURIComponent(s.platform)}/${encodeURIComponent(s.gameName)}/${encodeURIComponent(s.tagLine)}`;
+    for (let i = 0; i < 4; i += 1) {
+      const r = await this.metaGet(`${METATFT_API}/refresh_by_riotid/${id}?source=tft_companion_macos`).catch(() => null);
+      if (!r || r.status !== 'queued') break;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    const res = await this.metaGet(`${METATFT_API}/lookup_by_riotid/${id}?source=tft_companion_macos`);
+    if (res.Error) throw new Error(String(res.details || res.Error));
+    const matches = (res.matches || []).map(parseMetaMatch).sort((a, b) => b.time - a.time).slice(0, count);
+    const rank = metaRank(res.ranked);
+    if (rank) this.update({ rank: { ...this.state.rank, ...rank } });
+    return { summoner: s, matches, summary: summarize(matches), source: 'metatft' };
   }
 
   async safe(path) {
@@ -212,6 +336,7 @@ class GameService extends EventEmitter {
   }
 
   async history(count = 20) {
+    if (this.state.source === 'riot') return this.metaHistory(count);
     let summoner = this.state.summoner;
     if (!summoner) summoner = await this.lcu.get('/lol-summoner/v1/current-summoner');
     const res = await this.lcu.get(`/lol-match-history/v1/products/tft/${summoner.puuid}/matches?begin=0&count=${count}`);
@@ -221,4 +346,4 @@ class GameService extends EventEmitter {
   }
 }
 
-module.exports = { GameService, parseMatch, summarize, simplifyRank };
+module.exports = { GameService, parseMatch, parseMetaMatch, parsePresence, metaRank, summarize, simplifyRank };

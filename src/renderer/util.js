@@ -130,7 +130,7 @@ export function rankText(r) {
   const tier = TIER_VI[r.tier] || r.tier;
   if (r.rating !== undefined) return `${tier} · ${r.rating}`;
   const div = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier) ? '' : ` ${r.division || ''}`;
-  return `${tier}${div} · ${r.lp ?? 0} LP`;
+  return r.lp === undefined ? `${tier}${div}` : `${tier}${div} · ${r.lp} LP`;
 }
 
 export function rankClass(r) {

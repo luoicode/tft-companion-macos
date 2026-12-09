@@ -25,7 +25,7 @@ function unitView(u, lookup) {
 function matchCard(m, lookup, ctx) {
   const traitIcons = m.traits.map((t) => {
     const def = lookup.traits[t.name] || { name: t.name };
-    return h('span', { class: `htrait ${matchStyleClass(t.style)}`, tip: `<b>${escapeText(def.name)}</b> (${t.units})` }, img(def.icon, 'trait-icon sm'));
+    return h('span', { class: `htrait ${matchStyleClass(t.style)}`, tip: `<b>${escapeText(def.name)}</b>${t.units ? ` (${t.units})` : ''}` }, img(def.icon, 'trait-icon sm'));
   });
   const augments = m.augments.map((a) => {
     const it = lookup.items[a];
@@ -40,7 +40,7 @@ function matchCard(m, lookup, ctx) {
         h('span', { class: 'muted small' }, `${timeAgo(m.time)} · ${duration(m.length)} · Cấp ${m.level} · Mùa ${m.set}`),
         h('div', { class: 'spacer' }),
         set ? h('button', { class: 'small-btn', title: 'Mở đội hình này trong tab Đội hình', onclick: async () => {
-          setBuilderUnits(set, m.units.map((u) => u.id));
+          setBuilderUnits(set, m.units.map((u) => (lookup.champions[u.id] && lookup.champions[u.id].apiName) || u.id));
           if (set.number !== ctx.set.number) ctx.settings = await ctx.api.setSettings({ setNumber: set.number });
           ctx.setTab('builder');
         } }, 'Xếp lại') : null,
@@ -102,7 +102,7 @@ export function renderHistory(ctx) {
 
   if (!cache) {
     if (!(ctx.state && ctx.state.connected)) {
-      root.append(h('div', { class: 'empty' }, h('h2', {}, 'Cần mở League Client'), h('p', {}, 'Lịch sử đấu được đọc trực tiếp từ League Client trên máy bạn.'), h('button', { onclick: () => load(20) }, 'Thử lại')));
+      root.append(h('div', { class: 'empty' }, h('h2', {}, 'Cần mở TFT'), h('p', {}, 'Mở app Teamfight Tactics (hoặc League of Legends) và đăng nhập để xem lịch sử đấu.'), h('button', { onclick: () => load(20) }, 'Thử lại')));
       return root;
     }
     load(20);
@@ -125,6 +125,7 @@ export function renderHistory(ctx) {
         [10, 20, 50, 100].map((n) => h('option', { value: n, selected: n === cache.count }, `${n} trận`))),
       h('button', { onclick: () => load(cache.count || 20) }, 'Làm mới'),
     ),
+    cache.source === 'metatft' ? h('div', { class: 'muted small' }, 'Lịch sử lấy từ MetaTFT theo Riot ID (app TFT riêng không lưu lịch sử trên máy). Trận vừa xong có thể mất vài phút mới hiện.') : null,
     summaryView(cache.summary, lookup),
     ...list.map((m) => matchCard(m, lookup, ctx)),
     cache.matches.length ? null : h('div', { class: 'empty' }, 'Chưa có trận TFT nào'),

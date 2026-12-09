@@ -20,16 +20,26 @@ function parseProcessArgs(output) {
   return { port: Number(port[1]), password: token[1] };
 }
 
+// The standalone TFT app (Unreal client) has no League Client API; the Riot Client's local API has the
+// signed-in account, presence (game state) and rank.
+function parseRiotClientArgs(output) {
+  const line = output
+    .split('\n')
+    .find((l) => /Riot Client/.test(l) && !l.includes('LeagueClientUx') && l.includes('--app-port=') && l.includes('--remoting-auth-token='));
+  if (!line) return null;
+  return { port: Number(line.match(/--app-port=(\d+)/)[1]), password: line.match(/--remoting-auth-token=([\w-]+)/)[1] };
+}
+
 function parseLockfile(content) {
   const parts = content.trim().split(':');
   if (parts.length < 5) return null;
   return { port: Number(parts[2]), password: parts[3] };
 }
 
-function findFromProcess() {
+function findFromProcess(parse = parseProcessArgs) {
   return new Promise((resolve) => {
     execFile('ps', ['-A', '-ww', '-o', 'args='], { maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
-      resolve(err ? null : parseProcessArgs(stdout));
+      resolve(err ? null : parse(stdout));
     });
   });
 }
@@ -83,18 +93,20 @@ function requestJson({ port, path, auth, timeout = 4000 }) {
 }
 
 class LeagueClient {
-  constructor() {
+  constructor({ find = findCredentials, name = 'League Client' } = {}) {
     this.creds = null;
+    this.find = find;
+    this.name = name;
   }
 
   async connect() {
-    this.creds = await findCredentials();
+    this.creds = await this.find();
     return !!this.creds;
   }
 
   async get(path) {
     if (!this.creds && !(await this.connect())) {
-      const err = new Error('League Client chưa chạy');
+      const err = new Error(`${this.name} chưa chạy`);
       err.code = 'NO_CLIENT';
       throw err;
     }
@@ -107,10 +119,16 @@ class LeagueClient {
   }
 }
 
+class RiotClient extends LeagueClient {
+  constructor() {
+    super({ find: () => findFromProcess(parseRiotClientArgs), name: 'Riot Client' });
+  }
+}
+
 class LiveClient {
   get(path) {
     return requestJson({ port: 2999, path, timeout: 2000 });
   }
 }
 
-module.exports = { LeagueClient, LiveClient, parseProcessArgs, parseLockfile };
+module.exports = { LeagueClient, RiotClient, LiveClient, parseProcessArgs, parseRiotClientArgs, parseLockfile };

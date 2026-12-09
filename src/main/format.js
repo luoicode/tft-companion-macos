@@ -27,6 +27,25 @@ const TAG_CLASSES = {
   rules: 'tt-rules',
   shield: 'tt-shield',
   tftitemrules: 'tt-rules',
+  bright: 'tt-keyword',
+  keyword: 'tt-keyword',
+  colorradiant: 'tt-bonus',
+  colormagic: 'tt-magic',
+  colorphysical: 'tt-physical',
+  colortrue: 'tt-true',
+  colorhealth: 'tt-health',
+  colorstat: 'tt-bonus',
+};
+
+const ICON_LABELS = {
+  'icon.ap': 'SMPT',
+  'icon.ad': 'SMCK',
+  'icon.armor': 'Giáp',
+  'icon.mr': 'KP',
+  'icon.health': 'Máu',
+  'icon.as': 'TĐĐ',
+  'icon.mana': 'Năng lượng',
+  'icon.manaregen': 'Năng lượng',
 };
 
 function escapeHtml(s) {
@@ -91,13 +110,17 @@ function substituteVars(text, vars) {
 }
 
 function sanitizeTags(text) {
+  // Track which opening tags became spans so anonymous closers ("</>") close the right one.
+  const stack = [];
   return text
     .replace(/\(NaN:[A-Za-z]+%\)/g, '')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?([A-Za-z0-9]+)[^>]*>/g, (full, tag) => {
+    .replace(/<(\/?)([A-Za-z0-9.]*)([^>]*)>/g, (full, close, tag, rest) => {
+      if (close) return stack.pop() ? '</span>' : '';
+      if (!tag || rest.trim().endsWith('/')) return '';
       const cls = TAG_CLASSES[tag.toLowerCase()];
-      if (!cls) return '';
-      return full.startsWith('</') ? '</span>' : `<span class="${cls}">`;
+      stack.push(!!cls);
+      return cls ? `<span class="${cls}">` : '';
     })
     .replace(/%i:([A-Za-z0-9_]+)%/g, (_, icon) => {
       const label = SCALE_LABELS[icon.toLowerCase()];
@@ -126,6 +149,89 @@ function formatDesc(desc, vars) {
   return balanceSpans(sanitizeTags(text));
 }
 
+// Curve rows are [[column, value], ...] sorted by column; missing columns are interpolated linearly.
+function curveAt(points, col) {
+  if (!Array.isArray(points) || !points.length) return undefined;
+  if (col <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [c1, v1] = points[i];
+    if (col === c1) return v1;
+    if (col < c1) {
+      const [c0, v0] = points[i - 1];
+      return v0 + ((v1 - v0) * (col - c0)) / (c1 - c0);
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+function applyFormat(v, format) {
+  switch ((format || '').toLowerCase()) {
+    case 'percent':
+    case 'p':
+      return { v: v * 100, pct: true };
+    case 'percentminusone':
+      return { v: (v - 1) * 100, pct: true };
+    case 'invertedpercent':
+      return { v: (1 - v) * 100, pct: true };
+    case 'minus1':
+      return { v: v - 1, pct: false };
+    default:
+      return { v, pct: false };
+  }
+}
+
+function joinStars(values, format) {
+  const out = values.map((x) => {
+    const { v, pct } = applyFormat(x, format);
+    return fmtNumber(v) + (pct ? '%' : '');
+  });
+  return out.every((s) => s === out[0]) ? out[0] : out.join('/');
+}
+
+function tagAttrs(s) {
+  const attrs = {};
+  for (const m of s.matchAll(/(\w+)="([^"]*)"/g)) attrs[m[1].toLowerCase()] = m[2];
+  return attrs;
+}
+
+function lookupCI(obj, key) {
+  if (!obj || !key) return undefined;
+  if (key in obj) return obj[key];
+  const k = key.toLowerCase();
+  const hit = Object.keys(obj).find((x) => x.toLowerCase() === k);
+  return hit === undefined ? undefined : obj[hit];
+}
+
+// Set 19+ data (Riot's DA_ format) uses <TFTCurveTable row=.../> and <TFTAttribute attributeID=.../> tags.
+// `stars` lists the curve columns to show (champion star levels); otherwise column 1 or the tag's column.
+function substituteCurves(text, { curve = {}, attributes = {}, stars = null } = {}) {
+  const wrap = (value, attrs) => {
+    const label = ICON_LABELS[(attrs.icon || '').toLowerCase()];
+    const style = attrs.style && TAG_CLASSES[attrs.style.toLowerCase()] ? attrs.style : null;
+    const body = label ? `${value} (${label})` : value;
+    return style ? `<${style}>${body}</>` : body;
+  };
+  return text
+    .replace(/<TFTCurveTable\b([^>]*?)\/?>/gi, (_, raw) => {
+      const a = tagAttrs(raw);
+      const points = lookupCI(curve, a.row) || lookupCI(curve, a.fallbackrow);
+      if (!points) return '?';
+      const cols = a.column ? [Number(a.column)] : stars || [1];
+      return wrap(joinStars(cols.map((c) => curveAt(points, c)), a.format), a);
+    })
+    .replace(/<TFTAttribute\b([^>]*?)\/?>/gi, (_, raw) => {
+      const a = tagAttrs(raw);
+      const values = lookupCI(attributes, a.attributeid);
+      if (!Array.isArray(values) || !values.length) return '?';
+      return wrap(joinStars(stars ? values.slice(0, stars.length) : [values[0]], a.format), a);
+    });
+}
+
+function formatCurveDesc(desc, opts) {
+  if (!desc) return '';
+  return balanceSpans(sanitizeTags(escapeHtml(substituteCurves(desc, opts))));
+}
+
 function formatTraitDesc(desc, effects) {
   if (!desc) return '';
   let text = escapeHtml(desc);
@@ -147,4 +253,4 @@ function formatTraitDesc(desc, effects) {
   return balanceSpans(sanitizeTags(substituteVars(text, baseVars)));
 }
 
-module.exports = { formatDesc, formatTraitDesc, substituteVars, fmtNumber, formatValue, binHash };
+module.exports = { formatDesc, formatTraitDesc, formatCurveDesc, substituteCurves, curveAt, substituteVars, fmtNumber, formatValue, binHash };

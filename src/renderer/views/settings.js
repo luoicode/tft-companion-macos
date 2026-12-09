@@ -28,7 +28,7 @@ export function renderSettings(ctx) {
     ),
     h('section', { class: 'card' },
       h('h3', {}, 'Giới thiệu'),
-      h('p', { class: 'small' }, 'TFT Companion chỉ đọc dữ liệu từ League Client trên máy (không gửi dữ liệu ra ngoài, không can thiệp vào game).'),
+      h('p', { class: 'small' }, 'TFT Companion chỉ đọc dữ liệu từ Riot Client/League Client trên máy và không can thiệp vào game. Với app TFT riêng, lịch sử đấu được tải từ MetaTFT theo Riot ID của bạn. Dữ liệu tra cứu lấy từ Community Dragon và MetaTFT (cho mùa mới).'),
       h('p', { class: 'muted small' }, 'TFT Companion isn\'t endorsed by Riot Games and doesn\'t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties.'),
     ),
   );
