@@ -6,6 +6,7 @@ const DAYS = [[1, '1 ngày'], [3, '3 ngày'], [7, '7 ngày']];
 const SORTS = [['avg', 'Hạng TB'], ['pick', 'Tỷ lệ chọn'], ['top4', 'Top 4'], ['win', 'Thắng']];
 const DIFFICULTY = { easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' };
 const FILTER_KEY = 'meta:filters';
+const MAX_AGE = 30 * 60 * 1000;
 
 function levelLabel(l) {
   const m = /^lvl (\d+)/.exec(l || '');
@@ -172,7 +173,7 @@ export function renderMeta(ctx) {
   const load = () => {
     ctx.cache.meta = { key, loading: true };
     ctx.api.getMetaComps({ rank: f.rank, days: f.days })
-      .then((res) => (ctx.cache.meta = { key, ...res }))
+      .then((res) => (ctx.cache.meta = { key, loadedAt: Date.now(), ...res }))
       .catch((err) => (ctx.cache.meta = { key, error: errText(err) }))
       .finally(() => ctx.tab === 'meta' && ctx.rerender());
   };
@@ -181,7 +182,8 @@ export function renderMeta(ctx) {
     localStorage.setItem(FILTER_KEY, JSON.stringify({ rank: f.rank, days: f.days, sort: f.sort }));
     ctx.rerender();
   };
-  if (!ctx.cache.meta || ctx.cache.meta.key !== key) load();
+  const stale = ctx.cache.meta && ctx.cache.meta.loadedAt && Date.now() - ctx.cache.meta.loadedAt > MAX_AGE;
+  if (!ctx.cache.meta || ctx.cache.meta.key !== key || stale) load();
   const cache = ctx.cache.meta;
 
   const root = h('div', { class: 'stack' },
