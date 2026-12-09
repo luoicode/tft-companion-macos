@@ -89,9 +89,14 @@ class Updater {
     const target = this.bundlePath();
     const script = [
       'while kill -0 "$PID" 2>/dev/null; do sleep 0.2; done',
-      'rm -rf "$TARGET" && /usr/bin/ditto "$STAGED" "$TARGET"',
-      '/usr/bin/xattr -cr "$TARGET" 2>/dev/null',
-      'rm -rf "$(dirname "$STAGED")"',
+      'rm -rf "$TARGET.new"',
+      'if /usr/bin/ditto "$STAGED" "$TARGET.new" && rm -rf "$TARGET.old" && mv "$TARGET" "$TARGET.old" && mv "$TARGET.new" "$TARGET"; then',
+      '  rm -rf "$TARGET.old" "$(dirname "$STAGED")"',
+      '  /usr/bin/xattr -cr "$TARGET" 2>/dev/null',
+      'else',
+      '  rm -rf "$TARGET.new"',
+      '  [ -d "$TARGET" ] || mv "$TARGET.old" "$TARGET"',
+      'fi',
       'open "$TARGET"',
     ].join('\n');
     spawn('/bin/sh', ['-c', script], {
