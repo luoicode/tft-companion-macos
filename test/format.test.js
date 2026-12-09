@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { formatDesc, formatTraitDesc } = require('../src/main/format');
+const { formatDesc, formatTraitDesc, substituteVars } = require('../src/main/format');
 
 test('substitutes variables with multipliers and star arrays', () => {
   assert.strictEqual(formatDesc('Gain @AS*100@% AS', { AS: 0.3 }), 'Gain 30% AS');
@@ -22,4 +22,11 @@ test('expands trait rows per breakpoint', () => {
     { minUnits: 4, maxUnits: 25000, variables: { AS: 25 } },
   ];
   assert.strictEqual(formatTraitDesc('Bonus<br><expandRow>(@MinUnits@) @AS@%</expandRow>', effects), 'Bonus<br>(2) 10%<br>(4) 25%');
+});
+
+test('resolves hashed variable names and separates adjacent placeholders', () => {
+  const { binHash } = require('../src/main/format');
+  assert.equal(binHash('OmnivampI'), '{5c26a433}');
+  assert.equal(substituteVars('@OmnivampI*100@%', { '{5c26a433}': 0.12 }), '12%');
+  assert.equal(substituteVars('@A@@B@', { A: [0, 1, 2, 3], B: 4 }), '1/2/3 4');
 });

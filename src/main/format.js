@@ -41,13 +41,20 @@ function fmtNumber(n) {
   return String(r);
 }
 
+// Riot stores some variable names only as an FNV-1a hash of the lowercased name, e.g. "{5c26a433}".
+function binHash(name) {
+  let h = 0x811c9dc5;
+  for (const b of Buffer.from(name.toLowerCase())) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return `{${h.toString(16).padStart(8, '0')}}`;
+}
+
 function lookupVar(vars, name) {
   if (!vars) return undefined;
   const key = name.toLowerCase();
   for (const k of Object.keys(vars)) {
     if (k.toLowerCase() === key) return vars[k];
   }
-  return undefined;
+  return vars[binHash(name)];
 }
 
 function fuzzyVar(vars, name) {
@@ -68,7 +75,7 @@ function formatValue(value, multiplier) {
 }
 
 function substituteVars(text, vars) {
-  return text.replace(/@([^@<>]+)@/g, (_, expr) => {
+  return text.replace(/@@/g, '@ @').replace(/@([^@<>]+)@/g, (_, expr) => {
     const m = expr.match(/^([A-Za-z0-9_{}.]+)(?:\s*\*\s*([\d.]+))?$/);
     if (!m) return '';
     const name = m[1];
@@ -140,4 +147,4 @@ function formatTraitDesc(desc, effects) {
   return balanceSpans(sanitizeTags(substituteVars(text, baseVars)));
 }
 
-module.exports = { formatDesc, formatTraitDesc, substituteVars, fmtNumber };
+module.exports = { formatDesc, formatTraitDesc, substituteVars, fmtNumber, formatValue, binHash };
