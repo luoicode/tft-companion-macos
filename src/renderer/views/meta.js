@@ -1,5 +1,5 @@
 import { h, img, escapeText, matches, activeTraits, traitStyleClass } from '../util.js';
-import { champTip, setBuilderUnits } from './builder.js';
+import { champTip, setBuilderUnits, getBuilderUnits } from './builder.js';
 
 const RANKS = [['SILVER', 'Bạc+'], ['GOLD', 'Vàng+'], ['PLATINUM', 'Bạch Kim+'], ['EMERALD', 'Lục Bảo+'], ['DIAMOND', 'Kim Cương+'], ['MASTER', 'Cao Thủ+']];
 const DAYS = [[1, '1 ngày'], [3, '3 ngày'], [7, '7 ngày']];
@@ -83,7 +83,10 @@ function detailView(ctx, comp, r) {
   }
   const carries = comp.units.filter((u) => comp.builds[u]).sort((a, b) => comp.builds[b].count - comp.builds[a].count);
   const openBuilder = () => {
-    setBuilderUnits(r.set, comp.units.filter((u) => r.inSet(u)));
+    const units = comp.units.filter((u) => r.inSet(u));
+    const draft = getBuilderUnits(r.set);
+    if (draft.length && draft.join() !== units.join() && !confirm('Thay đội hình đang xếp trong tab Xếp đội bằng đội hình này?')) return;
+    setBuilderUnits(r.set, units);
     ctx.setTab('builder');
   };
   return h('div', { class: 'mdetail' },

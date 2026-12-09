@@ -16,6 +16,10 @@ function save(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+export function getBuilderUnits(set) {
+  return load(keyUnits(set), []);
+}
+
 export function setBuilderUnits(set, units) {
   save(keyUnits(set), units.slice(0, MAX_UNITS));
 }
