@@ -1,6 +1,6 @@
 {
   "name": "tft-companion-macos",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "TFT companion overlay app for macOS: lookup, live game detection, match history & rank",
   "main": "src/main/main.js",
   "scripts": {

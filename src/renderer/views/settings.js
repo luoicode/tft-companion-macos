@@ -5,7 +5,8 @@ const UPDATE_TEXT = {
   checking: () => 'Đang kiểm tra…',
   latest: () => 'Đang dùng bản mới nhất.',
   available: (s) => `Có bản ${s.latest} (chỉ tự cài được trong app đã build).`,
-  downloading: (s) => `Đang tải bản ${s.latest}…`,
+  downloading: (s) => `Đang tải bản ${s.latest}…${s.progress != null ? ` ${s.progress}%` : ''}`,
+  extracting: (s) => `Đang giải nén bản ${s.latest}…`,
   ready: (s) => `Bản ${s.latest} đã tải xong.`,
   error: (s) => `Lỗi cập nhật: ${s.error}`,
 };
@@ -21,7 +22,7 @@ function updateCard(ctx) {
     title.textContent = `Phiên bản ${s.current}`;
     status.textContent = (UPDATE_TEXT[s.state] || UPDATE_TEXT.idle)(s);
     button.textContent = s.state === 'ready' ? 'Khởi động lại để cập nhật' : 'Kiểm tra cập nhật';
-    button.disabled = s.state === 'checking' || s.state === 'downloading';
+    button.disabled = s.state === 'checking' || s.state === 'downloading' || s.state === 'extracting';
   };
   button.onclick = async () => {
     const s = await ctx.api.getUpdateStatus();

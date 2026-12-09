@@ -60,6 +60,27 @@ function setTab(id) {
   render();
 }
 
+let dismissedUpdate = null;
+function renderUpdateBanner(s) {
+  const el = $('update-banner');
+  const key = s && `${s.state}:${s.latest}`;
+  const show = s && ['downloading', 'extracting', 'ready'].includes(s.state) && dismissedUpdate !== key;
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const pct = s.state === 'downloading' ? s.progress : 100;
+  const text = {
+    downloading: `Có bản mới ${s.latest}, đang tải${pct != null ? ` ${pct}%` : '…'}`,
+    extracting: `Đang chuẩn bị bản ${s.latest}…`,
+    ready: `Bản ${s.latest} đã sẵn sàng. Khởi động lại để cập nhật.`,
+  }[s.state];
+  el.replaceChildren(
+    h('span', { class: 'grow' }, text),
+    s.state === 'ready' ? h('button', { class: 'primary', onclick: () => api.installUpdate() }, 'Khởi động lại') : null,
+    s.state === 'ready' ? h('button', { onclick: () => { dismissedUpdate = key; renderUpdateBanner(s); } }, 'Để sau') : null,
+    h('div', { class: 'update-progress' }, h('div', { style: { width: `${pct || 0}%` } })),
+  );
+}
+
 function renderStatus() {
   const el = $('status');
   const s = ctx.state;
@@ -135,6 +156,8 @@ async function init() {
   ctx.state = await api.getState();
   renderTabs();
   renderStatus();
+  api.getUpdateStatus().then(renderUpdateBanner);
+  api.onUpdateStatus(renderUpdateBanner);
 
   $('set-select').addEventListener('change', async (e) => {
     ctx.settings = await api.setSettings({ setNumber: Number(e.target.value) });

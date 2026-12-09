@@ -69,14 +69,27 @@ class Updater {
       asset.browser_download_url = `https://github.com/${REPO}/releases/download/v${latest}/${asset.name}`;
       fs.accessSync(path.dirname(this.bundlePath()), fs.constants.W_OK);
 
-      this.set({ state: 'downloading', latest });
+      this.set({ state: 'downloading', latest, progress: 0, received: 0, total: 0 });
       const dir = path.join(this.app.getPath('userData'), 'updates');
       fs.rmSync(dir, { recursive: true, force: true });
       fs.mkdirSync(dir, { recursive: true });
       const zip = path.join(dir, asset.name);
       const dl = await this.fetch(asset.browser_download_url);
       if (!dl.ok) throw new Error(`Tải bản cập nhật thất bại (HTTP ${dl.status})`);
-      await pipeline(Readable.fromWeb(dl.body), fs.createWriteStream(zip));
+      const total = Number(dl.headers.get('content-length')) || 0;
+      const body = Readable.fromWeb(dl.body);
+      let received = 0;
+      let shown = -1;
+      body.on('data', (chunk) => {
+        received += chunk.length;
+        const progress = total ? Math.min(100, Math.floor((received * 100) / total)) : null;
+        if (progress !== shown) {
+          shown = progress;
+          this.set({ progress, received, total });
+        }
+      });
+      await pipeline(body, fs.createWriteStream(zip));
+      this.set({ state: 'extracting', progress: 100 });
       await run('/usr/bin/ditto', ['-x', '-k', zip, dir]);
       const appDir = fs.readdirSync(dir).find((f) => f.endsWith('.app'));
       if (!appDir) throw new Error('File cập nhật không có app');

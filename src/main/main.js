@@ -2,7 +2,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, shell, screen } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, shell, screen, Notification } = require('electron');
 const { DataStore } = require('./data');
 const { LeagueClient, RiotClient, LiveClient } = require('./lcu');
 const { GameService } = require('./game');
@@ -195,6 +195,9 @@ function registerIpc() {
   });
   ipcMain.handle('meta:comps', (_, opts = {}) => metaComps.comps(opts));
   ipcMain.handle('meta:comp', (_, id) => metaComps.comp(String(id)));
+  ipcMain.handle('meta:pro', () => metaComps.pro());
+  ipcMain.handle('meta:early', () => metaComps.early());
+  ipcMain.handle('meta:collab', () => metaComps.collab());
   ipcMain.handle('update:status', () => updater.status);
   ipcMain.handle('update:check', () => updater.check());
   ipcMain.handle('update:install', () => updater.install());
@@ -227,6 +230,18 @@ function startGameService() {
   game.start();
 }
 
+let notifiedVersion = null;
+function notifyUpdate(s) {
+  if (s.state !== 'ready' || notifiedVersion === s.latest || !Notification.isSupported()) return;
+  notifiedVersion = s.latest;
+  const n = new Notification({
+    title: `TFT Companion ${s.latest} đã sẵn sàng`,
+    body: 'Bấm để khởi động lại và cập nhật.',
+  });
+  n.on('click', () => updater.install());
+  n.show();
+}
+
 app.whenReady().then(async () => {
   loadSettings();
   dataStore = new DataStore(app.getPath('userData'));
@@ -235,7 +250,8 @@ app.whenReady().then(async () => {
     app,
     onStatus: (s) => {
       broadcast('update:status', s);
-      refreshTrayMenu();
+      if (s.state !== 'downloading') refreshTrayMenu();
+      notifyUpdate(s);
     },
   });
   registerIpc();

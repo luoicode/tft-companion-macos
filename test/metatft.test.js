@@ -116,3 +116,56 @@ test('builds meta comp rows from MetaTFT comps data and stats', () => {
   const opts = { results: { options: { 430000: { 8: [{ units_list: 'X&Y', score: 1, count: 3 }, { units_list: 'Z', score: 5, count: 1 }], 7: [] } } } };
   assert.deepEqual(compOptions(opts, '430000'), [{ level: 8, units: ['Z'], count: 1 }]);
 });
+
+test('normalizes MetaTFT pro guides, early comps and collab groups', () => {
+  const { buildPro, buildEarly, buildCollab } = require('../src/main/meta');
+  const pro = buildPro({
+    metadata: { title: 'Tier list' },
+    author: { riotid: 'Pro#1' },
+    ranked: { rating: 'DIAMOND II' },
+    content: { comps: [{ data: { $ref: '#/comp/a' }, tier: 'S' }, { data: { $ref: '#/comp/missing' }, tier: 'A' }] },
+    refs: [{
+      content_id: 'a',
+      metadata: { title: 'AHRI > Lvl 8 push' },
+      content: {
+        default_variation_name: 'Lvl 8',
+        notes: 'n',
+        titleImages: [{ apiName: 'TFT_Custom_Econ_Fast8' }, { apiName: 'TFT_Custom_Difficulty_Easy' }],
+        unit_positions: { 27: { apiName: 'DA_19_Ahri', items: [{ apiName: 'DA_JeweledGauntlet' }], tier: 2 }, 40: { apiName: 'Bad' } },
+        variations: [
+          { type: 'tierlist', title: 'Augments', tiers: [{ label: 'S', content: [{ type: 'augment', apiName: 'DA_X' }] }, { label: 'B', content: [] }] },
+          { type: 'comp', title: 'Lvl 9', unit_positions: { 0: { apiName: 'DA_KSante19' } } },
+        ],
+      },
+    }],
+  });
+  assert.equal(pro.comps.length, 1);
+  const g = pro.comps[0];
+  assert.deepEqual([g.tier, g.title, g.econ, g.difficulty], ['S', 'AHRI > Lvl 8 push', 'Fast8', 'Easy']);
+  assert.deepEqual(g.variations[0], { title: 'Lvl 8', board: [{ pos: 27, apiName: 'DA_19_Ahri', items: ['DA_JeweledGauntlet'], star: 2 }], notes: 'n' });
+  assert.deepEqual(g.variations[1], { title: 'Augments', augmentTiers: [{ label: 'S', augments: ['DA_X'] }] });
+  assert.equal(g.variations[2].board[0].pos, 0);
+
+  const early = buildEarly({
+    tft_set: 'TFTSet19',
+    sampleSize: 10,
+    comps_overview: {
+      'stage-3': { stats: { final_place_count: 100 }, comps: [
+        { cluster: 1, name: 'A,B', units: { A: { '1-star': { matchup_count: 1 }, '2-star': { matchup_count: 5 } } }, stats: { final_place_count: 20, final_place_avg: 4.5, matchup_winrate: 0.6, avg_hp: 90 } },
+        { cluster: 2, name: 'C', units: {}, stats: { final_place_count: 10, final_place_avg: 3.9, matchup_winrate: 0.5, avg_hp: 88 } },
+      ] },
+      'stage-2': { stats: { final_place_count: 0 }, comps: [] },
+    },
+  });
+  assert.deepEqual(early.stages.map((s) => s.stage), [2, 3]);
+  assert.deepEqual(early.stages[1].comps.map((c) => c.id), ['2', '1']);
+  assert.equal(early.stages[1].comps[1].stars.A, 2);
+  assert.equal(early.stages[1].comps[1].share, 0.2);
+
+  const collab = buildCollab({ tft_set: 'TFTSet19', groups: [
+    { collab_group: 'g1', units: ['A'], active: { frequency: 0.05, avg: 4.4 }, breakpoints: [{ min_units: 3, count: 10, wins: 2, top_4s: 6, frequency: 0.04, avg: 4.3 }] },
+    { collab_group: 'g2', units: ['B'], active: { frequency: 0.0001, avg: 3 }, breakpoints: [] },
+  ] });
+  assert.deepEqual(collab.groups.map((x) => x.id), ['g1']);
+  assert.deepEqual(collab.groups[0].breakpoints[0], { min: 3, frequency: 0.04, avg: 4.3, top4: 0.6, win: 0.2 });
+});
