@@ -30,13 +30,11 @@
         "dmg",
         "zip"
       ],
-      "identity": null
+      "identity": null,
+      "artifactName": "TFT-Companion-${version}-${arch}-mac.${ext}"
     },
     "dmg": {
       "artifactName": "TFT-Companion-${version}-${arch}.dmg"
-    },
-    "zip": {
-      "artifactName": "TFT-Companion-${version}-${arch}-mac.zip"
     },
     "publish": {
       "provider": "github",
