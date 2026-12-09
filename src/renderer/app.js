@@ -10,14 +10,14 @@ const mode = api.mode;
 document.body.classList.add(`mode-${mode}`);
 
 const TABS = [
-  { id: 'live', label: 'Trận đấu', render: renderLive },
+  { id: 'live', label: 'Trận đấu', render: renderLive, noData: true },
   { id: 'builder', label: 'Đội hình', render: renderBuilder },
   { id: 'champions', label: 'Tướng', render: renderChampions },
   { id: 'traits', label: 'Tộc/Hệ', render: renderTraits },
   { id: 'items', label: 'Trang bị', render: renderItems },
   { id: 'augments', label: 'Lõi', render: renderAugments },
   { id: 'history', label: 'Lịch sử', render: renderHistory, main: true },
-  { id: 'settings', label: 'Cài đặt', render: renderSettings, main: true, noSearch: true },
+  { id: 'settings', label: 'Cài đặt', render: renderSettings, main: true, noSearch: true, noData: true },
 ];
 
 const ctx = {
@@ -92,7 +92,15 @@ function render() {
   const view = $('view');
   const tab = TABS.find((t) => t.id === ctx.tab) || TABS[0];
   document.querySelector('.searchbar').classList.toggle('hidden', !!tab.noSearch);
-  if (!ctx.data) return;
+  if (!ctx.data && !tab.noData) {
+    if (ctx.dataError) {
+      view.replaceChildren(
+        h('div', { class: 'empty error' }, `Không tải được dữ liệu từ Community Dragon: ${ctx.dataError.message}`, h('br'),
+          h('button', { onclick: () => loadData(true) }, 'Thử lại')),
+      );
+    }
+    return;
+  }
   resetTips();
   const scroll = view.scrollTop;
   const sameTab = view.dataset.tab === tab.id;
@@ -109,15 +117,14 @@ function render() {
 async function loadData(force = false) {
   try {
     ctx.data = await api.getData({ force });
+    ctx.dataError = null;
     ctx.cache = {};
     pickSet();
     renderSetSelect();
     render();
   } catch (err) {
-    $('view').replaceChildren(
-      h('div', { class: 'empty error' }, `Không tải được dữ liệu từ Community Dragon: ${err.message}`, h('br'),
-        h('button', { onclick: () => loadData(true) }, 'Thử lại')),
-    );
+    ctx.dataError = err;
+    render();
   }
 }
 
@@ -178,6 +185,7 @@ async function init() {
     if (e.key === 'Escape' && mode === 'overlay') api.hideSelf();
   });
 
+  render();
   await loadData();
 }
 
