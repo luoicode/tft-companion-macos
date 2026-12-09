@@ -218,6 +218,9 @@ export function renderMeta(ctx) {
   root.append(
     h('div', { class: 'muted small' },
       `${cache.comps.length} đội hình · ${Math.round(cache.players / 8).toLocaleString('vi-VN')} trận · nguồn MetaTFT`),
+    cache.widenedTo
+      ? h('div', { class: 'muted small' }, `Hạng đã chọn có ít trận, MetaTFT gộp thêm dữ liệu từ ${(RANKS.find(([v]) => v === cache.widenedTo) || [, cache.widenedTo])[1]}.`)
+      : null,
     ...list.map((c) => compRow(ctx, c, r, f)),
     list.length ? null : h('div', { class: 'empty' }, 'Không tìm thấy đội hình'),
   );

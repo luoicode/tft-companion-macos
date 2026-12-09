@@ -72,7 +72,11 @@ function buildComps(data, stats, minPick = 0.05) {
     });
   }
   comps.sort((a, b) => a.avg - b.avg);
-  return { set: d.tft_set, clusterId: d.cluster_id, players, updated: (stats && stats.updated) || null, comps };
+  const adj = stats && stats.filter_adjustment;
+  const widenedTo = adj && adj.override_applied
+    ? LADDER.find((r) => String(adj.new_rank_filter).split(',').includes(r)) || null
+    : null;
+  return { set: d.tft_set, clusterId: d.cluster_id, players, updated: (stats && stats.updated) || null, widenedTo, comps };
 }
 
 function compOptions(opts, id) {

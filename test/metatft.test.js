@@ -108,6 +108,9 @@ test('builds meta comp rows from MetaTFT comps data and stats', () => {
   assert.deepEqual(a.builds.DA_Thresh19.items, ['A', 'B', 'C']);
   assert.equal(b.difficulty, 'hard');
   assert.equal(b.tier, 'D');
+  assert.equal(res.widenedTo, null);
+  stats.filter_adjustment = { override_applied: true, new_rank_filter: 'MASTER,GRANDMASTER,CHALLENGER,DIAMOND' };
+  assert.equal(buildComps(data, stats).widenedTo, 'DIAMOND');
   assert.equal(tierOf(4.3), 'A');
   assert.equal(rankParam('MASTER'), 'MASTER,GRANDMASTER,CHALLENGER');
   const opts = { results: { options: { 430000: { 8: [{ units_list: 'X&Y', score: 1, count: 3 }, { units_list: 'Z', score: 5, count: 1 }], 7: [] } } } };
