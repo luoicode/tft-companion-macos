@@ -2,10 +2,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const { formatDesc, formatTraitDesc } = require('./format');
+const { formatDesc, formatTraitDesc, formatValue } = require('./format');
 
 const CDRAGON = 'https://raw.communitydragon.org/latest';
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 function iconUrl(p) {
@@ -31,10 +31,26 @@ function itemCategory(item) {
   return 'other';
 }
 
+// Some ability numbers are computed in-game and have no variable; list the raw variables instead.
+function compactAbility(ability) {
+  const variables = ability.variables || [];
+  const desc = formatDesc(ability.desc, Object.fromEntries(variables.map((v) => [v.name, v.value])));
+  const values = desc.includes('?')
+    ? variables
+        .filter((v) => Array.isArray(v.value) && v.value.slice(1, 4).some((x) => x))
+        .map((v) => [v.name, formatValue(v.value, 1)])
+    : undefined;
+  return { name: ability.name, icon: iconUrl(ability.icon), desc, values };
+}
+
+function itemName(item) {
+  return formatDesc(item.name, item.effects).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+}
+
 function compactItem(item) {
   return {
     apiName: item.apiName,
-    name: formatDesc(item.name, item.effects).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(),
+    name: itemName(item),
     icon: iconUrl(item.icon),
     desc: formatDesc(item.desc, item.effects),
     composition: item.composition || [],
@@ -73,16 +89,7 @@ function compactSet(set, itemsByApi) {
       role: c.role || null,
       icon: iconUrl(c.squareIcon || c.tileIcon || c.icon),
       traits: c.traits.map((n) => (traitByName.get(n) || { apiName: n }).apiName),
-      ability: c.ability
-        ? {
-            name: c.ability.name,
-            icon: iconUrl(c.ability.icon),
-            desc: formatDesc(
-              c.ability.desc,
-              Object.fromEntries((c.ability.variables || []).map((v) => [v.name, v.value])),
-            ),
-          }
-        : null,
+      ability: c.ability ? compactAbility(c.ability) : null,
       stats: c.stats || {},
     }))
     .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
@@ -128,7 +135,7 @@ function compact(raw) {
   }
   const items = {};
   for (const i of raw.items) {
-    if (i.name) items[i.apiName] = { name: i.name, icon: iconUrl(i.icon), isAugment: !!i.isAugment };
+    if (i.name) items[i.apiName] = { name: itemName(i), icon: iconUrl(i.icon), isAugment: !!i.isAugment };
   }
 
   const live = sets.find((s) => s.name === `Set${s.number}`) || sets[0];

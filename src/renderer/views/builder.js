@@ -39,7 +39,10 @@ export function traitList(set, units, { compact = false } = {}) {
 
 export function champTip(c, set) {
   const traitNames = c.traits.map((t) => escapeText((set.traits.find((x) => x.apiName === t) || { name: t }).name)).join(', ');
-  const ability = c.ability ? `<div class="tip-ability"><b>${escapeText(c.ability.name)}</b><br>${c.ability.desc}</div>` : '';
+  const values = c.ability && c.ability.values
+    ? `<div class="muted small">${c.ability.values.map(([k, v]) => `${escapeText(k)}: ${escapeText(v)}`).join(' · ')}</div>`
+    : '';
+  const ability = c.ability ? `<div class="tip-ability"><b>${escapeText(c.ability.name)}</b><br>${c.ability.desc}${values}</div>` : '';
   return `<b>${escapeText(c.name)}</b> <span class="muted">· ${c.cost} vàng</span><br><span class="muted">${traitNames}</span>${ability}`;
 }
 
