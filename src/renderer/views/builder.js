@@ -1,4 +1,4 @@
-import { h, img, COST_COLORS, activeTraits, traitStyleClass, matches } from '../util.js';
+import { h, img, COST_COLORS, activeTraits, traitStyleClass, matches, escapeText } from '../util.js';
 
 const MAX_UNITS = 12;
 const keyUnits = (set) => `builder:units:${set.number}`;
@@ -25,7 +25,7 @@ export function traitList(set, units, { compact = false } = {}) {
   if (!list.length) return h('div', { class: 'muted small' }, 'Chưa có tộc/hệ nào');
   return h('div', { class: compact ? 'traits compact' : 'traits' },
     list.map((t) =>
-      h('div', { class: `trait ${t.active ? traitStyleClass(t.style) : 'inactive'}`, tip: `<b>${t.def.name}</b><br>${t.def.desc}` },
+      h('div', { class: `trait ${t.active ? traitStyleClass(t.style) : 'inactive'}`, tip: `<b>${escapeText(t.def.name)}</b><br>${t.def.desc}` },
         img(t.def.icon, 'trait-icon'),
         h('span', { class: 'count' }, t.count),
         h('span', { class: 'tname' }, t.def.name),
@@ -38,9 +38,9 @@ export function traitList(set, units, { compact = false } = {}) {
 }
 
 export function champTip(c, set) {
-  const traitNames = c.traits.map((t) => (set.traits.find((x) => x.apiName === t) || { name: t }).name).join(', ');
-  const ability = c.ability ? `<div class="tip-ability"><b>${c.ability.name}</b><br>${c.ability.desc}</div>` : '';
-  return `<b>${c.name}</b> <span class="muted">· ${c.cost} vàng</span><br><span class="muted">${traitNames}</span>${ability}`;
+  const traitNames = c.traits.map((t) => escapeText((set.traits.find((x) => x.apiName === t) || { name: t }).name)).join(', ');
+  const ability = c.ability ? `<div class="tip-ability"><b>${escapeText(c.ability.name)}</b><br>${c.ability.desc}</div>` : '';
+  return `<b>${escapeText(c.name)}</b> <span class="muted">· ${c.cost} vàng</span><br><span class="muted">${traitNames}</span>${ability}`;
 }
 
 export function champIcon(c, set, opts = {}) {
