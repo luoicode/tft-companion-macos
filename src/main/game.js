@@ -193,6 +193,7 @@ class GameService extends EventEmitter {
     const key = players.map((p) => p.puuid).join(',');
     if (key && key === this.lobbyKey) return this.state.lobby;
     this.lobbyKey = key;
+    this.rankCache.clear();
     const me = this.state.summoner && this.state.summoner.puuid;
     return Promise.all(
       players.map(async (p) => {
