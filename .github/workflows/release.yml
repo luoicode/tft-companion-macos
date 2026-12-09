@@ -18,11 +18,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Build and publish DMG + zip
-        run: npx electron-builder --mac dmg zip --arm64 --x64 --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build DMG + zip
+        run: npx electron-builder --mac dmg zip --arm64 --x64 --publish never
       - name: Publish the release
-        run: gh release edit "$GITHUB_REF_NAME" --draft=false
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft and .tag_name == \"$GITHUB_REF_NAME\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag \
+            dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
