@@ -39,7 +39,11 @@ function matchCard(m, lookup, ctx) {
         h('b', {}, m.queue),
         h('span', { class: 'muted small' }, `${timeAgo(m.time)} · ${duration(m.length)} · Cấp ${m.level} · Mùa ${m.set}`),
         h('div', { class: 'spacer' }),
-        set ? h('button', { class: 'small-btn', title: 'Mở đội hình này trong tab Đội hình', onclick: () => { setBuilderUnits(set, m.units.map((u) => u.id)); ctx.setTab('builder'); } }, 'Xếp lại') : null,
+        set ? h('button', { class: 'small-btn', title: 'Mở đội hình này trong tab Đội hình', onclick: async () => {
+          setBuilderUnits(set, m.units.map((u) => u.id));
+          if (set.number !== ctx.set.number) ctx.settings = await ctx.api.setSettings({ setNumber: set.number });
+          ctx.setTab('builder');
+        } }, 'Xếp lại') : null,
       ),
       h('div', { class: 'row wrap' }, h('div', { class: 'htraits' }, traitIcons), h('div', { class: 'haugs' }, augments)),
       h('div', { class: 'hunits' }, m.units.map((u) => unitView(u, lookup))),
