@@ -15,6 +15,7 @@ const QUEUE_NAMES = {
 const RANK_QUEUES = {
   RANKED_TFT: 'Xếp hạng',
   RANKED_TFT_DOUBLE_UP: 'Song Đấu',
+  RANKED_TFT_PAIRS: 'Song Đấu',
   RANKED_TFT_TURBO: 'Siêu Tốc',
 };
 
@@ -23,7 +24,7 @@ function simplifyRank(stats) {
   const out = {};
   for (const [q, label] of Object.entries(RANK_QUEUES)) {
     const r = map[q];
-    if (!r) continue;
+    if (!r || (q === 'RANKED_TFT_PAIRS' && out.RANKED_TFT_DOUBLE_UP)) continue;
     if (q === 'RANKED_TFT_TURBO') {
       if (r.ratedTier && r.ratedTier !== 'NONE') out[q] = { label, tier: r.ratedTier, rating: r.ratedRating };
       continue;
