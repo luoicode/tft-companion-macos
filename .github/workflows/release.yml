@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check tag matches package version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm test
       - name: Build DMG + zip
