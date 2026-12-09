@@ -42,6 +42,9 @@ export function renderChampions(ctx) {
           ? h('div', { class: 'ability' },
               h('div', { class: 'row' }, img(selected.ability.icon, 'ability-icon'), h('b', {}, selected.ability.name)),
               h('p', { html: selected.ability.desc }),
+              selected.ability.values
+                ? h('div', { class: 'muted small' }, selected.ability.values.map(([k, v]) => `${k}: ${v}`).join(' · '))
+                : null,
             )
           : null,
         statsTable(selected.stats),
